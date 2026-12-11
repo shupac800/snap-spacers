@@ -10,7 +10,7 @@ The project started with the NoiseTester Rev F board stack (see [examples/noiset
 
 1. **Get the inputs.** You need three things.
    - **Hole diameter.** For an unplated hole, use the drill size. For a plated hole, use the finished diameter, about 0.1 mm under the drill.
-   - **Board thickness.**
+   - **Board thickness.** If the two boards differ, use `--board` for one and `--board2` for the other.
    - **Gap**, measured between the facing board surfaces.
 
    For KiCad boards, the hole report script prints the first two, plus anything near each hole. Run it with KiCad's Python. It only reads the board, so it is safe while KiCad is open.
@@ -53,7 +53,8 @@ For the **Qidi**, take the plate STL from `jobs/<NAME>/` and follow `~/3d/qidi/q
 | Option | Default | Meaning |
 |---|---|---|
 | `--hole` | required | Finished hole diameter. |
-| `--board` | 1.6 | Board thickness. Both boards are assumed to be the same thickness. For mixed thicknesses, edit `board_t` per end in the model. |
+| `--board` | 1.6 | Thickness of board A, or of both boards if `--board2` is not given. |
+| `--board2` | same | Thickness of board B, when the two boards differ. Each pin is then sized for its own board, and a dimple on the body marks the B end. |
 | `--gap` | required | Face-to-face gap between the boards, which equals the body length. |
 | `--count` | 4 | Number of spacers on the plate. |
 | `--name` | required | Job name, 1 to 8 letters or digits. It is also the G-code name on the card. |
@@ -84,7 +85,9 @@ All geometry is in `snap-spacer.scad`. The script passes values to it with `-D`,
 | Flex slots | min(1.25 x hole, (gap - 2) / 2) deep | 4.00 |
 | Pin flats | top and bottom at 0.9 x pin radius, so the pin prints with flat faces | pins start 1.40 above the bed |
 
-Insertion strain is estimated as 1.5 x t x d / L^2. Here t is the prong plate thickness, d is the closing distance (catch + 0.05), and L is the slot depth plus the distance from the shoulder to the barb. It is a hand calculation that treats each prong as a cantilever, not a tested value. M3 at a 10.3 mm gap comes out at 1.4 %.
+Each pin's catch ramp, barb and tip positions are worked out from its own board's thickness, so each end of a mixed spacer fits its own board.
+
+Insertion strain is estimated as 1.5 x t x d / L^2. Here t is the prong plate thickness, d is the closing distance (catch + 0.05), and L is the slot depth plus the distance from the shoulder to the barb. It uses the thinner board, which has the shorter prong and so the higher strain. It is a hand calculation that treats each prong as a cantilever, not a tested value. M3 at a 10.3 mm gap comes out at 1.4 %.
 
 ## Limits and warnings
 
@@ -119,10 +122,11 @@ The model itself refuses impossible geometry with an OpenSCAD assert, and the sc
 
 ## Assembly
 
-1. **Orientation:** keep the square faces parallel to the board edges. Turned 45 degrees, the body's corners reach the half-diagonal, which is 3.9 mm for M3, and may hit nearby parts.
-2. **Alternate the slot directions:** set half the spacers with their slots along X and half along Y. Each spacer is stiff in one direction only, so mixing the directions braces the stack both ways.
-3. **Order:** snap all the spacers into one board first. Then lower the other board onto all the pins and press near each hole until it clicks. For four M3 spacers, expect about 30 to 40 N in total.
-4. **Removal:** pinch each pin's prongs together from the outside face while lifting.
+1. **Mixed board thicknesses:** the end nearer the dimple on the body goes into board B (`--board2`). A pin in the wrong board either won't latch (thin-board pin in the thick board) or rattles (thick-board pin in the thin board).
+2. **Orientation:** keep the square faces parallel to the board edges. Turned 45 degrees, the body's corners reach the half-diagonal, which is 3.9 mm for M3, and may hit nearby parts.
+3. **Alternate the slot directions:** set half the spacers with their slots along X and half along Y. Each spacer is stiff in one direction only, so mixing the directions braces the stack both ways.
+4. **Order:** snap all the spacers into one board first. Then lower the other board onto all the pins and press near each hole until it clicks. For four M3 spacers, expect about 30 to 40 N in total.
+5. **Removal:** pinch each pin's prongs together from the outside face while lifting.
 
 ## Slicer presets
 

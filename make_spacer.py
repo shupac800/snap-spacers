@@ -3,6 +3,7 @@
 Typical use (see README.md):
 
     python make_spacer.py --hole 3.2 --board 1.6 --gap 13/32in --count 4 --name SPACER02
+    python make_spacer.py --hole 3.2 --board 1.6 --board2 0.8 --gap 10 --name MIXED01
     python make_spacer.py ... --slice                 # CR-10S Pro PLA G-code
     python make_spacer.py ... --slice --card H:       # also copy to the microSD card
 
@@ -84,13 +85,18 @@ def checks(p, material):
 
 
 def report(p, warn):
+    two = abs(p["board_t2"] - p["board_t"]) > 1e-6
+    boards = (f"{p['board_t']:.2f} + {p['board_t2']:.2f}" if two else f"{p['board_t']:.2f}")
     rows = [
-        ("hole / board / gap", f"{p['hole_d']:.2f} / {p['board_t']:.2f} / {p['gap']:.3f} mm"),
+        ("hole / board / gap", f"{p['hole_d']:.2f} / {boards} / {p['gap']:.3f} mm"),
         ("body (square)", f"{p['body_w']:.2f} mm, half-diagonal {p['half_diag']:.2f} mm"),
         ("pin / barb diameter", f"{p['shank_d']:.2f} / {p['barb_max_d']:.2f} mm "
                                 f"(catch {p['catch']:.2f})"),
-        ("boards it latches", f"{p['board_min']:.2f} to {p['board_max']:.2f} mm thick"),
-        ("protrusion past board", f"{p['protrusion']:.2f} mm"),
+        ("boards it latches", f"{p['board_min']:.2f} to {p['board_max']:.2f} mm thick"
+                              + (f" (end A); {p['board2_min']:.2f} to {p['board2_max']:.2f}"
+                                 " mm (end B)" if two else "")),
+        ("protrusion past board", f"{p['protrusion']:.2f} mm"
+                                  + (f" (A), {p['protrusion2']:.2f} mm (B)" if two else "")),
         ("prong / wall plates", f"{p['prong_t']:.2f} / {p['wall_t']:.2f} mm"),
         ("flex slots / core", f"{p['relief']:.2f} mm deep, {p['core']:.2f} mm solid core"),
         ("insertion strain", f"{p['strain']*100:.2f} % (hand estimate)"),
@@ -205,7 +211,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--hole", required=True, help="finished hole diameter (mm, or e.g. 0.125in)")
-    ap.add_argument("--board", default="1.6", help="board thickness (default 1.6 mm)")
+    ap.add_argument("--board", default="1.6",
+                    help="board thickness, e.g. 1.6, 0.8mm, 0.063in (default 1.6 mm)")
+    ap.add_argument("--board2", default="0",
+                    help="thickness of the other board if it differs (default: same as --board)")
     ap.add_argument("--gap", required=True, help="board face-to-face gap, e.g. 10.32 or 13/32in")
     ap.add_argument("--count", type=int, default=4)
     ap.add_argument("--name", required=True, help="job name: 1-8 letters/digits, e.g. SPACER02")
@@ -235,7 +244,8 @@ def main():
         sys.exit(f"jobs/{a.name}/{a.name}.gcode exists; pick a new --name")
     os.makedirs(job, exist_ok=True)
 
-    defs = dict(hole_d=length(a.hole), board_t=length(a.board), gap=length(a.gap),
+    defs = dict(hole_d=length(a.hole), board_t=length(a.board),
+                board_t2=length(a.board2), gap=length(a.gap),
                 count=a.count, body_w=length(a.body), catch_h=length(a.catch),
                 relief=length(a.relief), clearance=length(a.clearance))
 
