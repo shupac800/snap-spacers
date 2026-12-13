@@ -186,7 +186,7 @@ def verify_gcode(path, pin_floor_z):
         "air gap between supports and pins": air is not None and lh / 2 <= air <= 0.3,
         "supports end near the pin floor": 0 < sup_z <= pin_floor_z,
         "bed 60 C wait": "M190 S60" in head,
-        "5 min bed soak": "G4 S300" in head,
+        "no bed soak": "G4 S300" not in head,
         "bed 55 C after layer 1": "M140 S55" in head,
         "nozzle 220 C": "M109 S220" in head,
     }

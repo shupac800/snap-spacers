@@ -112,7 +112,7 @@ The model itself refuses impossible geometry with an OpenSCAD assert, and the sc
   - **Setting vs. printed gap:** Orca's `support_top_z_distance` is not the printed gap. Where the pin floor falls relative to the slice planes shifts the actual gap by up to a layer: at 0.08 mm layers, a 0.16 mm setting printed no gap at all.
   - **What the script does:** it measures the real gap in the G-code, using the last support layer and the first overhang layer under the pins. It then corrects the setting and reslices until the gap matches `--air-gap`. `job.json` records the final setting.
   - **Target:** 0.16 mm, which released cleanly.
-- **Layers:** 0.08 mm. SPACER01 at 0.16 mm was usable, but the layer lines were coarse for a part this small. 0.08 mm roughly doubles the print time, to about 48 minutes for four M3 spacers including the 5-minute bed soak.
+- **Layers:** 0.08 mm. SPACER01 at 0.16 mm was usable, but the layer lines were coarse for a part this small. 0.08 mm roughly doubles the print time, to about 48 minutes for four M3 spacers including a 5-minute bed soak that has since been removed (about 43 minutes without it).
 - **Infill and walls:** 100 % infill and 4 walls, so the thin prong and wall plates print solid.
 - **Material:** PLA works and is the CR-10S Pro default. PETG has more strain margin and a higher heat limit, so use it near hot parts or for repeated insertion. It needs a PETG preset first (see below).
 - **Fit test:** for a new hole size, print `<name>-x1.stl` or a short run first.
@@ -137,9 +137,9 @@ The model itself refuses impossible geometry with an OpenSCAD assert, and the sc
   - `slowdown_for_curled_perimeters = 1`
   - `z_hop_types = Slope Lift`
 
-  The last two match the GUI-sliced reference job CARAB01.
+  The last two match the GUI-sliced reference job CARAB01. On 2026-12-13 the 5-minute bed soak (`G4 S300`) was removed from the machine start G-code, after a no-soak CR-10S Pro print stuck fine. The slice check now rejects a soak.
 - **What the script changes:** only the process fields `layer_height` and `support_top_z_distance`, and it writes the result to `jobs/<NAME>/presets-used/`. Never change the files under `presets/` by hand.
-- **Settings they carry:** 220 C nozzle, bed 60 C for the first layer and 55 C after, a 5-minute bed soak after the bed wait, a 4 mm outer brim, 4 walls, and 100 % gyroid infill.
+- **Settings they carry:** 220 C nozzle, bed 60 C for the first layer and 55 C after, no bed soak, a 4 mm outer brim, 4 walls, and 100 % gyroid infill.
 - **Adding a material or printer:** in the OrcaSlicer GUI, save or export the presets for that material or printer. Flatten each one with the tool, add any settings that are needed, then slice once and compare the G-code CONFIG_BLOCK with a GUI-sliced job. Register the new folder in `PRESETS` in `make_spacer.py`. Do not assemble preset JSON by hand.
 
 ## Files
